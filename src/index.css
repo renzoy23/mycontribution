@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { font-family: Montserrat, Arial, sans-serif; color: #484848; background: #fff; font-synthesis: none; }
+body { margin: 0; min-width: 320px; font-size: 13px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #ffcb59; outline-offset: 2px; }
+
+@layer components {
+  /* Content width steps used by every section of the source theme (70% on wide screens).
+     Plain media queries, so this file doesn't depend on the custom `wide` screen in tailwind.config.js. */
+  .wrap { margin-inline: auto; width: 90%; }
+  .wrap-header { margin-inline: auto; width: 95%; }
+  @media (min-width: 1024px) { .wrap { width: 85%; } }
+  @media (min-width: 1280px) { .wrap { width: 80%; } .wrap-header { width: 90%; } }
+  @media (min-width: 1600px) { .wrap { width: 70%; } .wrap-header { width: 80%; } }
+  .section-title { @apply mb-[30px] text-[25px] font-bold leading-tight text-brand md:text-[28px]; }
+  .btn-site { @apply inline-block rounded-[7px] bg-brand px-10 py-2.5 text-[15px] text-white transition-colors hover:bg-brand-btn hover:text-white md:px-[45px] md:text-[17px]; }
+  .btn-blue { @apply inline-block rounded-[5px] bg-brand-btn px-[15px] py-2.5 text-[15px] text-white md:px-[30px] md:text-[17px]; }
+  .btn-white { @apply inline-block rounded-[5px] bg-white px-[15px] py-2.5 text-[15px] text-brand-btn md:px-[30px] md:text-[17px]; }
+}
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

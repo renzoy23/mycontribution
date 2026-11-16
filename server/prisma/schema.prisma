@@ -1,0 +1,296 @@
+// DemoPortal database. Every record is demo data; never store real member records here.
+// Write access is admin-only by design: members have read access to their own rows through /api/me.
+// Rules Prisma cannot express (CHECK constraints) live in the migration SQL; see migrations/*_init.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+enum UserStatus {
+  ACTIVE
+  LOCKED
+  DISABLED
+}
+
+enum Sex {
+  MALE
+  FEMALE
+}
+
+enum AddressType {
+  LOCAL_HOME
+  LOCAL_MAILING
+  FOREIGN_HOME
+  FOREIGN_MAILING
+}
+
+// One value per tab on the My Contributions page.
+enum FundType {
+  MONTHLY
+  SE_VM
+  FLEXI_FUND
+  MPF
+  PENSION_BOOSTER
+}
+
+enum ContributionStatus {
+  POSTED
+  VOIDED
+}
+
+// Login accounts. A MEMBER account is tied to exactly one member record; an ADMIN account to none
+// (enforced by the users_role_member_check constraint). Accounts are only ever created by an admin
+// or by scripts/create-admin.js; there is no self-registration.
+model User {
+  id                 Int        @id @default(autoincrement())
+  username           String     @unique
+  email              String?    @unique
+  passwordHash       String     @map("password_hash")
+  role               Role
+  memberId           Int?       @unique @map("member_id")
+  status             UserStatus @default(ACTIVE)
+  mustChangePassword Boolean    @default(true) @map("must_change_password")
+  passwordChangedAt  DateTime   @default(now()) @map("password_changed_at")
+  lastLoginAt        DateTime?  @map("last_login_at")
+  lastLoginChannel   String?    @map("last_login_channel")
+  failedAttempts     Int        @default(0) @map("failed_attempts")
+  // Sign-in PIN by SMS. otp_mobile is E.164 (+639XXXXXXXXX), set by an admin or by an admin for
+  // themselves on /setup-otp; verified the first time a PIN sent to it is entered.
+  // OTP applies when otp_enabled is true or the role is in OTP_REQUIRED_ROLES.
+  otpMobile           String?   @map("otp_mobile")
+  otpMobileVerifiedAt DateTime? @map("otp_mobile_verified_at")
+  otpEnabled          Boolean   @default(false) @map("otp_enabled")
+  createdById        Int?       @map("created_by")
+  createdAt          DateTime   @default(now()) @map("created_at")
+  updatedAt          DateTime   @updatedAt @map("updated_at")
+
+  member    Member? @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  createdBy User?   @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  createdUsers         User[]         @relation("UserCreatedBy")
+  sessions             Session[]
+  otpChallenges        OtpChallenge[]
+  membersCreated       Member[]       @relation("MemberCreatedBy")
+  membersUpdated       Member[]       @relation("MemberUpdatedBy")
+  contributionsEncoded Contribution[] @relation("ContributionEncodedBy")
+  auditLogs            AuditLog[]
+
+  @@map("users")
+}
+
+// Server-side sessions. `id` is the SHA-256 hash of the cookie token, so a leaked table can't be replayed.
+model Session {
+  id        String   @id
+  userId    Int      @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  ip        String?
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+enum OtpPurpose {
+  LOGIN  // second sign-in step after a correct password (identified by the dp_otp cookie)
+  ENROLL // an admin confirming their own new number on /setup-otp (identified by the session)
+}
+
+// One pending PIN step. The PIN itself is never stored, only SHA-256(id + PIN).
+// Rows are deleted when used, replaced or expired.
+model OtpChallenge {
+  id            String     @id // SHA-256 of the dp_otp cookie token (LOGIN) or a random id (ENROLL)
+  userId        Int        @map("user_id")
+  purpose       OtpPurpose
+  mobile        String // E.164 number the PIN goes to
+  codeHash      String?    @map("code_hash") // null until GET PIN
+  codeExpiresAt DateTime?  @map("code_expires_at")
+  expiresAt     DateTime   @map("expires_at") // the whole step, PIN or not
+  attempts      Int        @default(0)
+  sendCount     Int        @default(0) @map("send_count")
+  lastSentAt    DateTime?  @map("last_sent_at")
+  ip            String?
+  createdAt     DateTime   @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("otp_challenges")
+}
+
+// Member Details page: "My Details" and "Other Details" sections plus the profile header.
+// Status-like fields are free text because the source shows many uppercase values; the API validates them.
+model Member {
+  id                   Int       @id @default(autoincrement())
+  memberNo             String    @unique @map("member_no")
+  lastName             String    @map("last_name")
+  firstName            String    @map("first_name")
+  middleName           String?   @map("middle_name")
+  suffix               String?
+  sex                  Sex
+  birthDate            DateTime? @map("birth_date") @db.Date
+  idStatus             String    @default("ACTIVE") @map("id_status")
+  documentCompliance   String?   @map("document_compliance")
+  membershipStatus     String?   @map("membership_status")
+  membershipType       String?   @map("membership_type")
+  priorRegistrant      Boolean   @default(false) @map("prior_registrant")
+  idIssuedOn           DateTime? @map("id_issued_on") @db.Date
+  claimFlagStatus      String?   @map("claim_flag_status")
+  transferredToNo      String?   @map("transferred_to_no")
+  coverageStatusChange String?   @map("coverage_status_change")
+  loanDisqualifiedOn   DateTime? @map("loan_disqualified_on") @db.Date
+  withdrawalReason     String?   @map("withdrawal_reason")
+  recordLocation       String?   @map("record_location")
+  createdById          Int?      @map("created_by")
+  updatedById          Int?      @map("updated_by")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  createdBy User? @relation("MemberCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("MemberUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  user          User?
+  addresses     MemberAddress[]
+  contact       MemberContact?
+  idCard        MemberIdCard?
+  coverage      CoverageHistory[]
+  contributions Contribution[]
+
+  @@index([lastName, firstName])
+  @@map("members")
+}
+
+model MemberAddress {
+  id        Int         @id @default(autoincrement())
+  memberId  Int         @map("member_id")
+  type      AddressType
+  street    String?
+  barangay  String?
+  city      String?
+  province  String?
+  zip       String?
+  country   String?
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, type])
+  @@map("member_addresses")
+}
+
+model MemberContact {
+  memberId  Int      @id @map("member_id")
+  landline  String?
+  mobile    String?
+  email     String?
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@map("member_contacts")
+}
+
+model MemberIdCard {
+  memberId          Int       @id @map("member_id")
+  captureSite       String?   @map("capture_site")
+  captureDate       DateTime? @map("capture_date") @db.Date
+  cardSerial        String?   @map("card_serial")
+  cardType          String?   @map("card_type")
+  crn               String?
+  transactionStatus String?   @map("transaction_status")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@map("member_id_cards")
+}
+
+model Employer {
+  id         Int      @id @default(autoincrement())
+  employerNo String   @unique @map("employer_no")
+  name       String
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  coverage      CoverageHistory[]
+  contributions Contribution[]
+
+  @@map("employers")
+}
+
+// Coverage History timeline, newest first by effectivity date. "Latest ER ID/Name" = the newest row;
+// "Reporting Date/ID" under Employment Details = the oldest row. Neither is stored separately.
+model CoverageHistory {
+  id              Int      @id @default(autoincrement())
+  memberId        Int      @map("member_id")
+  employerId      Int      @map("employer_id")
+  effectivityDate DateTime @map("effectivity_date") @db.Date
+  reportingDate   DateTime @map("reporting_date") @db.Date
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  member   Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  employer Employer @relation(fields: [employerId], references: [id], onDelete: Restrict)
+
+  @@index([memberId, reportingDate])
+  @@map("coverage_history")
+}
+
+// One row per member, fund and month; the API pivots rows into the year x Jan..Dec table.
+// Never hard-deleted: a wrong entry is corrected (with a reason) or VOIDED, and both go to audit_logs.
+model Contribution {
+  id          Int                @id @default(autoincrement())
+  memberId    Int                @map("member_id")
+  fundType    FundType           @map("fund_type")
+  periodYear  Int                @map("period_year")
+  periodMonth Int                @map("period_month")
+  amount      Decimal            @db.Decimal(12, 2)
+  employerId  Int?               @map("employer_id")
+  status      ContributionStatus @default(POSTED)
+  encodedById Int                @map("encoded_by")
+  encodedAt   DateTime           @default(now()) @map("encoded_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+  voidedAt    DateTime?          @map("voided_at")
+  voidReason  String?            @map("void_reason")
+
+  member    Member    @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  employer  Employer? @relation(fields: [employerId], references: [id], onDelete: SetNull)
+  encodedBy User      @relation("ContributionEncodedBy", fields: [encodedById], references: [id], onDelete: Restrict)
+
+  @@unique([memberId, fundType, periodYear, periodMonth])
+  @@index([memberId, fundType, status])
+  @@map("contributions")
+}
+
+// Append-only record of every admin write. `before`/`after` hold the changed row as JSON.
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  actorUserId Int?     @map("actor_user_id")
+  action      String
+  entity      String
+  entityId    String   @map("entity_id")
+  before      Json?
+  after       Json?
+  reason      String?
+  ip          String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
