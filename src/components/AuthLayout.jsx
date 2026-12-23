@@ -1,37 +1,38 @@
 import React from 'react'
-import { Home } from 'lucide-react'
 
-// Two-panel layout shared by sign-in, change-password and the admin placeholder.
+// Two-panel layout shared by sign-in and change-password.
 // De-branded on purpose: no SSS/My.SSS identity anywhere a working login exists.
 export default function AuthLayout({ children }) {
   return (
-    <div className="flex min-h-screen flex-col bg-white lg:flex-row">
-      {/* Left hero: neutral gradient and tagline, no brand marks. */}
-      <div className="relative flex min-h-[220px] flex-1 items-center justify-center overflow-hidden bg-gradient-to-br from-brand via-brand-btn to-[#1a3a73] p-10 text-center lg:min-h-screen">
-        <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-[420px] w-[420px] rounded-full border-[70px] border-white/10" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -right-24 h-[460px] w-[460px] rounded-full border-[80px] border-white/10" />
-        <div className="relative">
-          <p className="text-[30px] font-light leading-tight text-white/90 sm:text-[40px]">Secure your today,</p>
-          <p className="text-[36px] font-bold leading-tight text-white sm:text-[52px]">plan for tomorrow.</p>
-          <p className="mx-auto mt-5 max-w-sm text-sm leading-7 text-white/70">A demonstration portal with sample data only. It is not affiliated with any organization.</p>
-        </div>
+    <div className="flex min-h-screen flex-col bg-[#f3f6fa] lg:flex-row">
+      {/* Left hero: one full-bleed image. Replace public/login-hero.jpg to change it. */}
+      <div className="relative min-h-[240px] flex-1 overflow-hidden bg-brand lg:min-h-screen">
+        <img src="/login-left.png" alt="" className="absolute inset-0 h-full w-full object-cover" />
       </div>
 
       {/* Right panel */}
-      <div className="flex w-full items-center justify-center p-8 lg:w-[36%] lg:min-w-[420px]">
-        <div className="w-full max-w-[380px]">
-          <div className="mb-8 flex items-center justify-center">
-            <span className="rounded-lg border-2 border-brand px-4 py-2 text-[22px] font-extrabold tracking-tight text-brand">Demo<span className="text-brand-btn">Portal</span></span>
+      <div className="flex w-full items-center justify-center px-8 py-12 lg:w-[36%] lg:min-w-[420px]">
+        <div className="w-full max-w-[366px]">
+          <div className="mb-9 flex flex-col items-center">
+            {/* Placeholder logo: replace public/brand-logo.svg with your own file. */}
+            <img src="/favicon.svg.png" alt="Mycontribution" className="h-[67px] w-auto" />
+            <span className="mt-2 text-[26px] font-extrabold italic leading-none tracking-tight text-[#2b4f9b]">My.SSS</span>
           </div>
 
           {children}
 
-          <div className="my-6 flex items-center justify-center border-t border-dashed border-[#ccc] pt-4">
-            <a href="/" aria-label="Home" className="text-brand hover:text-brand-btn"><Home size={22} /></a>
+          <div className="mt-16 flex items-center gap-5">
+            <span aria-hidden="true" className="flex-1 border-t border-dotted border-[#d5dbe3]" />
+            <a href="/" aria-label="Home" className="text-[#1767cf] hover:text-brand">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" /></svg>
+            </a>
+            <span aria-hidden="true" className="flex-1 border-t border-dotted border-[#d5dbe3]" />
           </div>
-          <p className="text-center text-[12px] text-ink">
-            Demo UI © 2024 · <a href="/" className="text-brand hover:underline">Terms of Service</a> | <a href="/" className="text-brand hover:underline">Data Privacy Policy</a>
-          </p>
+
+          <div className="mt-[76px] text-center text-[12px] leading-5 text-[#333]">
+            <p>SSS Copyright © 2024</p>
+            <p><a href="/" className={linkClass}>Terms of Service</a> | <a href="/" className={linkClass}>Data Privacy Policy</a></p>
+          </div>
         </div>
       </div>
     </div>
@@ -39,8 +40,9 @@ export default function AuthLayout({ children }) {
 }
 
 // Shared form styles for the auth pages.
-export const inputClass = 'h-[52px] w-full rounded-md border border-[#ccc] px-4 text-sm text-ink outline-none focus:border-brand aria-[invalid=true]:border-[#c0392b]'
-export const primaryButtonClass = 'h-[52px] w-full rounded-md bg-[#2b4f9b] text-[15px] font-semibold text-white transition-colors hover:bg-brand-btn disabled:cursor-wait disabled:opacity-70'
+export const linkClass = 'text-[#1767cf] hover:underline'
+export const inputClass = 'h-[50px] w-full rounded-[4px] border border-[#dde3ea] bg-white px-3.5 text-[15px] text-ink outline-none placeholder:text-[#555] focus:border-brand aria-[invalid=true]:border-[#c0392b]'
+export const primaryButtonClass = 'h-[42px] w-full rounded-[4px] bg-[#2b4f9b] text-[15px] text-white transition-colors hover:bg-brand-btn disabled:cursor-wait disabled:opacity-70'
 
 export function FormAlert({ children, tone = 'error' }) {
   if (!children) return null

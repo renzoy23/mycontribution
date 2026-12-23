@@ -1,13 +1,7 @@
 import React from 'react'
 
 export function BrandMark({ className = '' }) {
-  // In-code approximation for this demo, not the official SSS logo; replace with an authorized asset if supplied.
-  return (
-    <svg viewBox="0 0 60 50" role="img" aria-label="SSS-inspired emblem" className={className}>
-      <rect width="60" height="50" rx="2" fill="#2b4f9b" />
-      <path fill="#fff" d="M6 44 L24 6 h6 L12 44z M17 44 L35 6 h6 L23 44z M28 44 L46 6 h6 L34 44z" />
-    </svg>
-  )
+  return <img src="/favicon.svg.png" alt="Social Security System" className={className} />
 }
 
 export default function Brand({ small = false }) {

@@ -50,7 +50,7 @@ function AdminLayout() {
           </a>
           <div className="flex items-center gap-4 text-[13.5px]">
             <span className="hidden text-[#5a6478] sm:inline">Signed in as <strong className="text-[#1f2a4d]">{me.username}</strong></span>
-            <a href="/setup-otp" className="flex items-center gap-1.5 text-[#2a3f8f] hover:underline"><ShieldCheck size={15} /> <span className="hidden sm:inline">Two-step verification</span></a>
+            {me.otp?.available !== false && <a href="/setup-otp" className="flex items-center gap-1.5 text-[#2a3f8f] hover:underline"><ShieldCheck size={15} /> <span className="hidden sm:inline">Two-step verification</span></a>}
             <a href="/change-password" className="flex items-center gap-1.5 text-[#2a3f8f] hover:underline"><KeyRound size={15} /> <span className="hidden sm:inline">Change password</span></a>
             <button type="button" onClick={signOut} className="flex items-center gap-1.5 text-[#2a3f8f] hover:underline"><LogOut size={15} /> Sign out</button>
           </div>

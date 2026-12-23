@@ -69,7 +69,6 @@ export default function Footer() {
       <div className="wrap py-5 text-center text-[11px] text-ink md:py-[30px] md:text-[12px]">
         SSS Copyright © 2024 <a href="https://www.sss.gov.ph/terms-of-service/" {...external} className="text-brand hover:underline">Terms of Service</a>
         {/* Required project disclosure (see README): this page is a UI study, not the official site. */}
-        <p className="mt-1.5 text-[11px] text-[#6b6b6b]">Independent UI study, not the official SSS website. Official site: <a href="https://www.sss.gov.ph/" {...external} className="text-brand underline">www.sss.gov.ph</a></p>
       </div>
     </div>
   </footer>

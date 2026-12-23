@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import AuthLayout, { FormAlert, inputClass, primaryButtonClass } from './AuthLayout'
+import AuthLayout, { FormAlert, inputClass, linkClass, primaryButtonClass } from './AuthLayout'
 import { api, homeFor } from '../lib/api'
 
 // Why the PIN step sent the user back here (/login?notice=…).
@@ -39,35 +39,34 @@ export default function Login() {
 
   return (
     <AuthLayout>
-      <h1 className="mb-6 text-[15px] text-ink">Sign-in to your account.</h1>
+      <h1 className="mb-10 text-[15px] text-[#333]">Sign-in to your account.</h1>
 
-      <form onSubmit={onSubmit} className="space-y-4">
-        <FormAlert>{error}</FormAlert>
+      <form onSubmit={onSubmit}>
+        {error && <div className="mb-4"><FormAlert>{error}</FormAlert></div>}
         <label className="block">
-          <span className="sr-only">Username</span>
-          <input type="text" name="username" autoComplete="username" placeholder="Username" required
+          <span className="sr-only">User ID</span>
+          <input type="text" name="username" autoComplete="username" placeholder="User ID" required
             value={form.username} onChange={set('username')} aria-invalid={Boolean(error)} className={inputClass} />
         </label>
 
-        <div>
-          <div className="mb-1 text-right">
-            <button type="button" onClick={() => setNotice('Ask your administrator to reset your password.')} className="text-[13px] text-brand hover:underline">Forgot Password?</button>
-          </div>
-          <label className="block">
-            <span className="sr-only">Password</span>
-            <input type="password" name="password" autoComplete="current-password" placeholder="Password" required
-              value={form.password} onChange={set('password')} aria-invalid={Boolean(error)} className={inputClass} />
-          </label>
+        <div className="mb-2 mt-7 text-right">
+          <button type="button" onClick={() => setNotice('Ask your administrator to reset your password.')} className={`text-[12px] ${linkClass}`}>Forgot Password?</button>
         </div>
+        <label className="block">
+          <span className="sr-only">Password</span>
+          <input type="password" name="password" autoComplete="current-password" placeholder="Password" required
+            value={form.password} onChange={set('password')} aria-invalid={Boolean(error)} className={inputClass} />
+        </label>
 
-        <button type="submit" disabled={busy} className={primaryButtonClass}>{busy ? 'Signing in…' : 'Sign In'}</button>
+        <button type="submit" disabled={busy} className={`mt-[18px] ${primaryButtonClass}`}>{busy ? 'Signing in…' : 'Sign In'}</button>
       </form>
 
-      <div className="mt-4"><FormAlert tone="info">{notice}</FormAlert></div>
+      {notice && <div className="mt-4"><FormAlert tone="info">{notice}</FormAlert></div>}
 
-      <div className="mt-6 space-y-3 text-center text-[13px] text-ink">
-        <p>No account yet? Ask your administrator to create one.</p>
-        <p>Explore the <a href="/" className="text-brand hover:underline">homepage</a></p>
+      <div className="mt-11 space-y-5 text-center text-[14px] text-[#333]">
+        {/* No self-registration: "Create now" explains how accounts are made. */}
+        <p>No account yet? <button type="button" onClick={() => setNotice('Accounts are created by an administrator. Ask yours to create one for you.')} className={linkClass}>Create now</button></p>
+        <p>Explore the <a href="/" className={linkClass}>Citizen&rsquo;s Charter</a></p>
       </div>
     </AuthLayout>
   )

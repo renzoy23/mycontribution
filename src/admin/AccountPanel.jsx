@@ -146,6 +146,7 @@ function OtpSettings({ user, self, onChanged }) {
       <div><dt className="text-[11.5px] font-semibold uppercase tracking-wide text-[#6b7280]">Sign-in PIN</dt><dd className="mt-0.5">{state}</dd></div>
       <div><dt className="text-[11.5px] font-semibold uppercase tracking-wide text-[#6b7280]">Texts go to</dt><dd className="mt-0.5">{number}</dd></div>
     </dl>
+    {otp.available === false && <Alert tone="info">Sign-in PINs are switched off for everyone right now. Numbers and settings saved here take effect when they are switched back on.</Alert>}
     <Alert tone="success">{notice}</Alert>
     <Alert>{error}</Alert>
 

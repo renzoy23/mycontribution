@@ -85,7 +85,7 @@ test('admin setup: invalid number, wrong PIN, then the right PIN confirms the nu
 
   const ok = await api('POST', '/api/auth/otp/setup/verify', { cookie: boss, body: { code: pin } })
   assert.equal(ok.status, 200)
-  assert.deepEqual(ok.body.otp, { enabled: true, required: true, mobileMasked: '+63***12****7', verified: true, setupRequired: false })
+  assert.deepEqual(ok.body.otp, { available: true, enabled: true, required: true, mobileMasked: '+63***12****7', verified: true, setupRequired: false })
   assert.equal((await api('GET', '/api/admin/members', { cookie: boss })).status, 200)
   assert.ok(await prisma.auditLog.findFirst({ where: { action: 'OTP_ENABLED' } }))
   assert.doesNotMatch(JSON.stringify(await prisma.auditLog.findMany()), /\+639171234567|code: \d/, 'no full number or PIN in the audit log')
@@ -170,7 +170,7 @@ test('admins set member numbers (from the contact mobile or typed); never their 
 
   const res = await put(anaId, { useContactMobile: true, enabled: true })
   assert.equal(res.status, 200)
-  assert.deepEqual(res.body.otp, { enabled: true, required: false, mobileMasked: '+63***11****2', verified: false, setupRequired: false, contactMobileMasked: '+63***11****2' })
+  assert.deepEqual(res.body.otp, { available: true, enabled: true, required: false, mobileMasked: '+63***11****2', verified: false, setupRequired: false, contactMobileMasked: '+63***11****2' })
   assert.doesNotMatch(JSON.stringify(res.body), /\+639171112222/, 'full number never returned')
   assert.ok(await prisma.auditLog.findFirst({ where: { action: 'OTP_SETTINGS_CHANGED' } }))
 })

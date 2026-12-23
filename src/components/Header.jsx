@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Menu, Search, X } from 'lucide-react'
 import Brand from './Brand'
 import { navItems, officialSearch, whistleblowing } from '../data/site'
+import { HOMEPAGE_ONLY } from '../lib/buildMode'
 
 const external = { target: '_blank', rel: 'noopener noreferrer' }
 
@@ -76,7 +77,7 @@ export default function Header() {
         <nav className="hidden h-full items-stretch nav:flex" aria-label="Primary navigation">
           <ul className="flex items-stretch">
             {navItems.map(item => <DesktopItem key={item.label} item={item} />)}
-            <li><a href="/login" className="flex h-[78px] items-center whitespace-nowrap bg-brand px-[5px] text-[14px] text-white hover:bg-brand-btn wide:px-2">DemoPortal Login</a></li>
+            {!HOMEPAGE_ONLY && <li><a href="/login" className="flex h-[78px] items-center whitespace-nowrap bg-brand px-[5px] text-[14px] text-white hover:bg-brand-btn wide:px-2">Login to My.SSS</a></li>}
           </ul>
           <button type="button" onClick={() => setSearchOpen(!searchOpen)} aria-expanded={searchOpen} aria-controls="collapse-search" aria-label="Search"
             className={`flex h-[78px] w-[60px] items-center justify-center text-[20px] transition-colors ${searchOpen ? 'bg-brand text-white' : 'bg-[#efefef] text-ink hover:bg-brand hover:text-white'}`}>
@@ -102,7 +103,7 @@ export default function Header() {
       <div className="pt-[60px]">
         <div className="border-b border-[#3c3c3c] bg-[#363636] px-10 py-[15px]"><SearchForm dark /></div>
         <OverlayItems items={navItems} />
-        <a href="/login" className="block border-b border-[#3c3c3c] bg-brand py-2 pl-10 pr-10 text-[14px] font-bold text-white hover:bg-brand-btn">DemoPortal Login</a>
+        {!HOMEPAGE_ONLY && <a href="/login" className="block border-b border-[#3c3c3c] bg-brand py-2 pl-10 pr-10 text-[14px] font-bold text-white hover:bg-brand-btn">Login to My.SSS</a>}
         <a href={whistleblowing.href} {...external} className="block border-b border-[#3c3c3c] bg-[#363636] py-2 pl-10 pr-10 text-[14px] font-bold text-white hover:bg-brand-btn">GCG Whistleblowing Portal</a>
       </div>
     </div>

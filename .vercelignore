@@ -1,0 +1,7 @@
+# Only the static homepage is deployed. Never upload the API, its .env, or local builds.
+server
+.env
+.env.*
+dist
+node_modules
+UserDashboard.html

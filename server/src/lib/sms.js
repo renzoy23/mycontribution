@@ -3,6 +3,7 @@ import { config } from '../config.js'
 // Sends one text. Pick the driver with SMS_DRIVER in server/.env:
 //   console  (default) prints the text in the API terminal; nothing is sent. For building and demos.
 //   memory   keeps texts in `sentMessages`; used by the tests.
+//   twilio   Twilio Verify: handled in services/otp.js via lib/twilioVerify.js, not here.
 //   smsgate  SMS Gateway for Android (https://sms-gate.app) on your own phone. With the app's
 //            "Local server" on, set SMSGATE_URL=http://<phone-ip>:8080/message plus the username and
 //            password the app shows. Texts go out from that phone's SIM.

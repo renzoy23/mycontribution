@@ -9,6 +9,7 @@ process.env.DATABASE_URL = testDatabaseUrl()
 // Texts are captured in memory, never sent. Sign-in PINs are off unless a suite turns them on
 // (otp.test.js imports otp-env.js first to require them for admins).
 process.env.SMS_DRIVER = 'memory'
+process.env.OTP_ENABLED = process.env.TEST_OTP_ENABLED ?? 'true' // otp-off.test.js switches it off
 process.env.OTP_REQUIRED_ROLES = process.env.TEST_OTP_REQUIRED_ROLES ?? '' // never the value in .env
 const { createApp } = await import('../src/app.js')
 export const { prisma } = await import('../src/db.js')

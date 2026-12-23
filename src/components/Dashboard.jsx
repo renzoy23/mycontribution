@@ -92,7 +92,7 @@ function MemberIdentity() {
       <span className="flex items-center gap-1.5 pr-1"><IdCard size={16} strokeWidth={1.8} /> ID Number {me.member?.memberNo}</span>
       <span className="flex items-center gap-1.5 pr-1"><CalendarDays size={16} strokeWidth={1.8} /> Your password will expire on {formatDate(me.passwordExpiresAt)}</span>
       <span className="flex items-center gap-1.5"><CalendarCheck size={16} strokeWidth={1.8} />
-        {last ? `Your last login was on ${formatDateTime(last.at)} through ${loginChannels[last.channel] ?? 'the Web Portal'}` : 'This is your first login'}
+        {last ? `Your last login was on ${formatDateTime(last.at)} through ${loginChannels[last.channel] ?? 'the SSS Web Portal'}` : 'This is your first login'}
       </span>
       {me.otp?.enabled && <span className="flex items-center gap-1.5"><ShieldCheck size={16} strokeWidth={1.8} /> Sign-in PIN by SMS to {me.otp.mobileMasked}</span>}
     </div>
@@ -511,9 +511,13 @@ export default function Dashboard({ page = 'home' }) {
       {/* Top bar */}
       <header className="relative z-10 bg-[#f8f7fc] font-dash text-[#2a3f8f] shadow-[0_3px_8px_rgba(30,50,110,.08)]">
         <div className={`flex h-[55px] items-center justify-between gap-4 px-4 ${boxed ? 'mx-auto max-w-[1540px] sm:pl-6 sm:pr-3.5' : 'sm:pl-[34px] sm:pr-6'}`}>
-          <div className="font-sans leading-none">
-            <p className="text-[9px] font-medium uppercase tracking-[.14em] text-[#22388a]">Renz Republic</p>
-            <p className="mt-1 text-[14.5px] font-black uppercase tracking-[-.01em] text-[#1f3a93]">Saving System</p>
+          <div className="flex items-center gap-2.5">
+            {/* Placeholder logo: replace public/brand-logo.svg with your own file. */}
+            <img src="/favicon.svg.png" alt="" className="h-[40px] w-auto shrink-0" />
+            <div className="font-sans leading-none">
+              <p className="text-[9px] font-medium uppercase tracking-[.14em] text-[#000000]">Republic of the Philippines</p>
+              <p className="mt-1 text-[14.5px] font-black uppercase tracking-[-.01em] text-[#1f3a93]">Social Security System</p>
+            </div>
           </div>
           <div className="flex items-center gap-4 sm:gap-[21px]">
             <span className="hidden h-[41px] items-center gap-2.5 whitespace-nowrap rounded-md bg-[#fbebe3] px-3.5 text-[14.5px] font-medium text-[#2a3f8f] md:flex">
@@ -626,7 +630,7 @@ export default function Dashboard({ page = 'home' }) {
       </main>}
 
       <footer className="flex flex-col items-center justify-between gap-3 px-4 pb-4 pt-12 text-[12px] sm:flex-row sm:px-[26px] sm:pt-[62px]">
-        <p className="text-[#555]">© 2024 Renz Republic Saving System (demo) <span className="mx-1.5">·</span>
+        <p className="text-[#555]">SSS Copyright © 2024 Terms of Service<span className="mx-1.5">·</span>
           <a href="/" className="text-[#1f3a8a] hover:underline">Terms of Service</a>
           <span className="mx-1 border-l border-[#b8b8b8]" />
           <a href="/" className="text-[#1f3a8a] hover:underline">Data Privacy Notice</a>

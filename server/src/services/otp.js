@@ -5,24 +5,29 @@ import { audit } from '../lib/audit.js'
 import { HttpError } from '../lib/errors.js'
 import { maskMobile } from '../lib/phone.js'
 import { sendSms } from '../lib/sms.js'
+import { VerifyGoneError, VerifyLimitError, twilioVerify } from '../lib/twilioVerify.js'
 
 // Sign-in PINs by SMS. A challenge row is one pending PIN step:
 //   LOGIN  after a correct password, before any session exists (browser holds the dp_otp cookie)
 //   ENROLL an admin confirming their own new number while signed in
 // The PIN is only texted when the user taps GET PIN, and only SHA-256(challenge id + PIN) is stored.
+// With SMS_DRIVER=twilio, Twilio Verify makes and checks the PIN; code_hash then only marks that one was sent.
 
 const { otp } = config
+const viaTwilioVerify = () => config.sms.driver === 'twilio'
+const TWILIO_VERIFY_SENT = 'twilio-verify'
 const sha256 = text => createHash('sha256').update(text).digest('hex')
 const pinHash = (challengeId, pin) => sha256(`${challengeId}:${pin}`)
 const minutes = n => n * 60_000
 
-export const otpRequiredForRole = role => otp.requiredRoles.includes(role)
-export const otpApplies = user => user.otpEnabled || otpRequiredForRole(user.role)
+export const otpRequiredForRole = role => otp.enabled && otp.requiredRoles.includes(role)
+export const otpApplies = user => otp.enabled && (user.otpEnabled || otpRequiredForRole(user.role))
 // The role needs OTP but no number has been confirmed yet (admins fix this on /setup-otp).
 export const otpSetupRequired = user => otpRequiredForRole(user.role) && !user.otpMobileVerifiedAt
 
 // Status block for /api/auth/me and the admin account views.
 export const otpStatus = user => ({
+  available: otp.enabled,
   enabled: otpApplies(user),
   required: otpRequiredForRole(user.role),
   mobileMasked: maskMobile(user.otpMobile),
@@ -107,13 +112,16 @@ export async function sendPin(req, challenge) {
   })
   if (!claimed.count) throw new HttpError(429, 'A PIN was just requested. Please wait a moment.', 'OTP_COOLDOWN')
 
-  const pin = String(randomInt(0, 1_000_000)).padStart(6, '0')
+  // With Twilio Verify, Twilio makes and keeps the PIN; otherwise we make it and text it ourselves.
+  const pin = viaTwilioVerify() ? null : String(randomInt(0, 1_000_000)).padStart(6, '0')
   try {
-    await sendSms(challenge.mobile, `DemoPortal code: ${pin}. Valid for ${otp.codeMinutes} minutes. Never share this code with anyone.`)
+    if (pin) await sendSms(challenge.mobile, `DemoPortal code: ${pin}. Valid for ${otp.codeMinutes} minutes. Never share this code with anyone.`)
+    else await twilioVerify.send(challenge.mobile)
   } catch (err) {
     console.error('SMS send failed:', err.message)
     await prisma.otpChallenge.update({ where: { id: challenge.id }, data: { lastSentAt: challenge.lastSentAt } })
     await audit(prisma, req, { actorUserId: challenge.userId, action: 'OTP_SEND_FAILED', entity: 'User', entityId: challenge.userId, after: { sentTo: maskMobile(challenge.mobile) } })
+    if (err instanceof VerifyLimitError) throw new HttpError(429, 'Too many PINs have been sent to this number. Please try again later.', 'OTP_LIMIT')
     throw new HttpError(502, "We couldn't send the PIN right now. Please try again in a moment.", 'OTP_SEND_FAILED')
   }
 
@@ -122,7 +130,7 @@ export async function sendPin(req, challenge) {
     const updated = await tx.otpChallenge.update({
       where: { id: challenge.id },
       data: {
-        codeHash: pinHash(challenge.id, pin), codeExpiresAt, sendCount: { increment: 1 },
+        codeHash: pin ? pinHash(challenge.id, pin) : TWILIO_VERIFY_SENT, codeExpiresAt, sendCount: { increment: 1 },
         // The step lasts at least as long as the newest PIN.
         expiresAt: codeExpiresAt > challenge.expiresAt ? codeExpiresAt : challenge.expiresAt,
       },
@@ -135,12 +143,24 @@ export async function sendPin(req, challenge) {
   })
 }
 
+async function checkWithTwilio(challenge, pin) {
+  try {
+    return await twilioVerify.check(challenge.mobile, pin)
+  } catch (err) {
+    if (err instanceof VerifyGoneError) throw new HttpError(400, 'This PIN has expired. Please request a new one.', 'OTP_EXPIRED')
+    console.error('PIN check failed:', err.message)
+    throw new HttpError(502, "We couldn't check the PIN right now. Please try again in a moment.", 'OTP_CHECK_FAILED')
+  }
+}
+
 // Checks a PIN. Returns { ok: true } or { ok: false, attemptsLeft }; at 0 attempts left the challenge is deleted.
 export async function checkPin(req, challenge, pin) {
   if (!challenge.codeHash) throw new HttpError(400, 'Tap GET PIN to receive a PIN first.', 'OTP_NOT_SENT')
   if (challenge.codeExpiresAt <= new Date()) throw new HttpError(400, 'This PIN has expired. Please request a new one.', 'OTP_EXPIRED')
 
-  const ok = timingSafeEqual(Buffer.from(pinHash(challenge.id, pin)), Buffer.from(challenge.codeHash))
+  const ok = challenge.codeHash === TWILIO_VERIFY_SENT
+    ? await checkWithTwilio(challenge, pin)
+    : timingSafeEqual(Buffer.from(pinHash(challenge.id, pin)), Buffer.from(challenge.codeHash))
   if (ok) return { ok: true }
 
   const { attempts } = await prisma.otpChallenge.update({ where: { id: challenge.id }, data: { attempts: { increment: 1 } } })
