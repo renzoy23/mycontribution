@@ -7,8 +7,13 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  // url: the connection the running app uses. On Supabase this is the pooled (Supavisor,
+  // port 6543, transaction mode) string. Locally it is the direct connection.
+  url       = env("DATABASE_URL")
+  // directUrl: a direct (session, port 5432) connection for `prisma migrate` and the seed,
+  // which cannot run through the transaction pooler. Locally, set it equal to DATABASE_URL.
+  directUrl = env("DIRECT_URL")
 }
 
 enum Role {
