@@ -4,7 +4,8 @@
 FROM node:22-alpine AS frontend
 WORKDIR /build
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# Match the npm version that wrote the lockfile (v12 writes lockfileVersion 4).
+RUN npm install -g npm@12 && npm ci --no-audit --no-fund
 COPY index.html vite.config.js postcss.config.js tailwind.config.js eslint.config.js ./
 COPY public ./public
 COPY src ./src
@@ -16,7 +17,8 @@ WORKDIR /app/server
 RUN apk add --no-cache openssl
 COPY server/package.json server/package-lock.json ./
 COPY server/prisma ./prisma
-RUN npm ci --no-audit --no-fund --ignore-scripts \
+RUN npm install -g npm@12 \
+ && npm ci --no-audit --no-fund --ignore-scripts \
  && npx prisma generate
 
 # --- Stage 3: runtime image ---
