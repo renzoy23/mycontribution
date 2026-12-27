@@ -4,9 +4,11 @@ import { prisma } from './db.js'
 import { pruneExpiredSessions } from './lib/session.js'
 import { pruneExpiredChallenges } from './services/otp.js'
 
-// Bound to loopback only: browsers reach the API through Vite's /api proxy, never directly.
-const server = createApp().listen(config.port, '127.0.0.1', () => {
-  console.log(`API listening on http://127.0.0.1:${config.port}`)
+// Dev: loopback only — browsers reach the API through Vite's /api proxy.
+// Prod (single-origin deploy): bind all interfaces so the container's platform (App Runner, etc.) can route to us.
+const host = config.isProduction ? '0.0.0.0' : '127.0.0.1'
+const server = createApp().listen(config.port, host, () => {
+  console.log(`API listening on http://${host}:${config.port}`)
 })
 
 const prune = () => Promise.all([pruneExpiredSessions(prisma), pruneExpiredChallenges(prisma)])

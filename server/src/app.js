@@ -1,3 +1,4 @@
+import path from 'node:path'
 import express from 'express'
 import helmet from 'helmet'
 import { Prisma } from '@prisma/client'
@@ -5,6 +6,7 @@ import { prisma } from './db.js'
 import { HttpError } from './lib/errors.js'
 import { guard, loadSession } from './middleware/auth.js'
 import { sameOrigin } from './middleware/sameOrigin.js'
+import { basicAuth } from './middleware/basicAuth.js'
 import { authRouter } from './routes/auth.js'
 import { meRouter } from './routes/me.js'
 import { adminRouter } from './routes/admin/index.js'
@@ -31,6 +33,9 @@ function fromDatabaseError(err) {
 export function createApp() {
   const app = express()
   app.set('trust proxy', 'loopback') // Vite's dev proxy sits in front on the same machine.
+  // Gate the whole app behind HTTP Basic auth when BASIC_AUTH_USER/BASIC_AUTH_PASS are both set.
+  // Mounted before helmet so unauthenticated clients never receive our security headers or hit routes.
+  app.use(basicAuth(process.env.BASIC_AUTH_USER, process.env.BASIC_AUTH_PASS))
   app.use(helmet())
   app.use(express.json({ limit: '100kb' }))
 
@@ -53,6 +58,14 @@ export function createApp() {
   app.use('/api/admin', guard('ADMIN'), adminRouter())
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found', code: 'NOT_FOUND' }))
+
+  // When STATIC_DIR points at the Vite build output, serve it as the public homepage with SPA fallback.
+  // Unset in local dev (Vite serves the frontend on another port and proxies /api here).
+  if (process.env.STATIC_DIR) {
+    const staticDir = path.resolve(process.env.STATIC_DIR)
+    app.use(express.static(staticDir, { index: false, maxAge: '1h' }))
+    app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => res.sendFile(path.join(staticDir, 'index.html')))
+  }
 
   // Express 5 forwards rejected promises here. Only errors marked `expose` (HttpError, bad JSON) show their message.
   app.use((err, _req, res, _next) => {

@@ -1,0 +1,17 @@
+version: 1.0
+runtime: docker
+build:
+  commands:
+    build:
+      - echo "Docker build handled by App Runner using Dockerfile"
+run:
+  runtime-version: latest
+  command: node src/index.js
+  network:
+    port: 8080
+    env: PORT
+  env:
+    - name: NODE_ENV
+      value: production
+    - name: STATIC_DIR
+      value: /app/dist
